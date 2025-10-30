@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple To-Do List</title>
+   <style>
+    body {
+    font-family: Arial, sans-serif;
+    background-color: #f86767;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+}
+
+.container {
+    max-width: 600px;
+    margin: 0 auto;
+    background: rgb(98, 205, 255);
+    padding: 20px;
+    border-radius: 5px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+#taskInput {
+    width: calc(100% - 22px);
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+
+#addTaskButton {
+    padding: 10px 15px;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+#addTaskButton:hover {
+    background-color: #218838;
+}
+
+#taskList {
+    list-style-type: none;
+    padding: 0;
+}
+
+.todo-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.todo-item .text {
+    flex: 1;
+    margin-right: 10px;
+    word-break: break-word;
+}
+
+.todo-item button {
+    margin-left: 6px;
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    padding: 6px 8px;
+}
+
+.todo-item button.edit {
+    background-color: #007bff;
+}
+
+.todo-item button:hover {
+    opacity: 0.9;
+}
+   </style>
+</head>
+<body>
+    <div class="container">
+        <h1>My To-Do List</h1>
+        <input type="text" id="taskInput" placeholder="Add a new task.">
+        <button id="addTaskButton">Add Task</button>
+        <ul id="taskList"></ul>
+    </div>
+   <script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    const taskInput = document.getElementById('taskInput');
+    const addTaskButton = document.getElementById('addTaskButton');
+    const taskList = document.getElementById('taskList');
+
+    
+    let tasks = [];
+    try {
+        const stored = localStorage.getItem('tasks');
+        tasks = stored ? JSON.parse(stored) : [];
+    } catch (e) {
+        tasks = [];
+        console.error('Could not parse tasks from localStorage', e);
+    }
+
+    function saveTasks() {
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+        taskList.innerHTML = '';
+        tasks.forEach((task) => {
+            const listItem = document.createElement('li');
+            listItem.className = 'todo-item';
+            listItem.dataset.id = String(task.id);
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'text';
+            textSpan.textContent = task.text;
+            listItem.appendChild(textSpan);
+
+            const editButton = document.createElement('button');
+            editButton.textContent = 'Edit';
+            editButton.className = 'edit';
+            editButton.addEventListener('click', function() {
+                const newTaskText = prompt('Edit your task:', task.text);
+                if (newTaskText !== null) {
+                    const trimmed = newTaskText.trim();
+                    if (trimmed.length) {
+                        // update in-memory array, save and re-render
+                        const idx = tasks.findIndex(t => t.id === task.id);
+                        if (idx !== -1) {
+                            tasks[idx].text = trimmed;
+                            saveTasks();
+                            renderTasks();
+                        }
+                    } else {
+                        alert('Task cannot be empty.');
+                    }
+                }
+            });
+            listItem.appendChild(editButton);
+
+            const removeButton = document.createElement('button');
+            removeButton.textContent = 'Remove';
+            removeButton.addEventListener('click', function() {
+                const idx = tasks.findIndex(t => t.id === task.id);
+                if (idx !== -1) {
+                    tasks.splice(idx, 1);
+                    saveTasks();
+                    renderTasks();
+                }
+            });
+            listItem.appendChild(removeButton);
+
+            taskList.appendChild(listItem);
+        });
+    }
+
+    addTaskButton.addEventListener('click', function() {
+        const taskText = taskInput.value.trim();
+        if (taskText) {
+            const newTask = { id: Date.now(), text: taskText };
+            tasks.push(newTask);
+            saveTasks();
+            renderTasks();
+            taskInput.value = '';
+            taskInput.focus();
+        }
+    });
+
+    
+    taskInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') addTaskButton.click();
+    });
+
+    
+    renderTasks();
+   
+});
+</script>
+</body>
+</html>
